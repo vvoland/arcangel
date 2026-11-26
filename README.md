@@ -295,6 +295,19 @@ build/bench-prefill $M 4096 8192 profile     # env INK_CHUNK (prompt chunk), INK
 build/bench-decode $M 48 32768 graph 16000   # tokens, context, mode, start position; env INK_KV=4
 ```
 
+For a 128k coding-agent workload, use a fixed text corpus of source files and tool output with at least 130,176 tokens:
+Install `tokenizers` from `server/requirements.txt` and point `--tokenizer` at the matching serving asset if `server/tokenizer.json` is not present.
+
+```fish
+set -x LD_LIBRARY_PATH /opt/intel/oneapi/compiler/latest/lib:/opt/intel/oneapi/tbb/latest/lib
+python3 bench/code_context.py path/to/Inkling-2-Mini-UD-Q4_K_XL.gguf path/to/code-corpus.txt --runs 3
+```
+
+This uses full VRAM and 8-bit KV and reports cold prompt ingestions, a 1,024-token uncached append to a 129,024-token prefix, and 128 graph decode steps against the populated cache, all in tok/s.
+The cold prefill rate includes the append; its rate is also reported separately to represent an agent reusing a long prefix.
+Decode uses fixed continuation tokens from the corpus so different builds do the same work without sampling or server overhead.
+Compare median rates using the same model, corpus hash, tokenizer, and actual prompt chunk size.
+
 The correctness tests compare against llama.cpp on the CPU, so they need a llama.cpp build with Inkling 2
 support (from source). Configure with `-DINK_LLAMA_TESTS=ON -DINK_LLAMA_DIR=path/to/llama.cpp`, then:
 
